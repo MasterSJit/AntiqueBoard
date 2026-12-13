@@ -47,7 +47,7 @@ dependencies = [
 
 [[package]]
 name = "antiqueboard"
-version = "0.5.1"
+version = "0.7.0"
 dependencies = [
  "arboard",
  "base64 0.22.1",

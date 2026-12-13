@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g transform="translate(512 512) scale(1.12) translate(-522 -535)">
+  <!-- flat design: solid colours only, transparent background -->
+
+  <!-- paperclip, back layer: the half over the board is hidden by the board -->
+  <g transform="translate(758 252) scale(8.4) translate(-12 -12)" fill="none" stroke="#ffe9a8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></g>
+
+  <!-- board -->
+  <rect x="226" y="214" width="572" height="676" rx="80" fill="#17123f" stroke="#f5b932" stroke-width="16"/>
+  <rect x="260" y="248" width="504" height="608" rx="50" fill="none" stroke="#f5b932" stroke-width="5" stroke-opacity="0.8"/>
+
+  <!-- copy symbol (no background) -->
+  <rect x="486" y="322" width="146" height="178" rx="26" fill="none" stroke="#f5b932" stroke-width="18"/>
+  <rect x="402" y="374" width="146" height="178" rx="26" fill="#f5b932" stroke="#17123f" stroke-width="22" paint-order="stroke"/>
+
+  <!-- divider -->
+  <g fill="#f5b932">
+    <rect x="316" y="590" width="150" height="5" rx="2.5"/>
+    <rect x="558" y="590" width="150" height="5" rx="2.5"/>
+    <path d="M512 574 L530 592.5 L512 611 L494 592.5Z"/>
+  </g>
+
+  <!-- AC -->
+  <text x="512" y="800" text-anchor="middle" font-family="Didot, 'Bodoni 72', Baskerville, Georgia, serif"
+        font-size="230" font-weight="700" letter-spacing="8" fill="#f5b932">AC</text>
+
+  <!-- clip on the board -->
+  <rect x="384" y="180" width="256" height="132" rx="44" fill="#f5b932"/>
+  <rect x="444" y="214" width="136" height="42" rx="21" fill="#17123f"/>
+  <rect x="410" y="286" width="204" height="7" rx="3.5" fill="#17123f" fill-opacity="0.3"/>
+
+  <!-- paperclip, front layer: only the outer half, so it looks clipped onto the corner -->
+  <clipPath id="outer"><polygon points="-1000,-1506 2000,-1506 2000,1494"/></clipPath>
+  <g clip-path="url(#outer)"><g transform="translate(758 252) scale(8.4) translate(-12 -12)" fill="none" stroke="#ffe9a8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></g></g>
+  </g>
+</svg>

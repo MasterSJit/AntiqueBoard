@@ -260,6 +260,42 @@ pub fn set_private(app: AppHandle, on: bool) {
     apply_private(&app, on);
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Retention {
+    max_items: i64,
+    days: i64,
+    stored: i64,
+    pinned: i64,
+}
+
+fn retention_dto(db: &rusqlite::Connection) -> Retention {
+    let (max_items, days) = db::retention(db);
+    let (stored, pinned) = db::counts(db);
+    Retention { max_items, days, stored, pinned }
+}
+
+#[tauri::command]
+pub fn get_retention(state: State<AppState>) -> Retention {
+    retention_dto(&state.db.lock().unwrap())
+}
+
+/// Save the history limits and apply them right away (pinned items are never removed).
+#[tauri::command]
+pub fn set_retention(app: AppHandle, state: State<AppState>, max_items: i64, days: i64) -> Result<Retention, String> {
+    let (dto, files) = {
+        let db = state.db.lock().unwrap();
+        db::set_retention(&db, max_items, days)?;
+        let files = db::enforce_limit(&db);
+        (retention_dto(&db), files)
+    };
+    for f in files {
+        let _ = std::fs::remove_file(f);
+    }
+    let _ = app.emit("clipboard-changed", ());
+    Ok(dto)
+}
+
 #[tauri::command]
 pub fn add_exclusion(state: State<AppState>, bundle: String, name: String) -> Result<(), String> {
     if bundle.trim().is_empty() {

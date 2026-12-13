@@ -94,9 +94,20 @@ pub fn spawn(app: AppHandle) {
         };
         let mut last_token: Option<i64> = None;
         let mut last_hash = String::new();
+        let mut last_prune = std::time::Instant::now();
         loop {
             std::thread::sleep(POLL);
             let state = app.state::<AppState>();
+            if last_prune.elapsed() >= Duration::from_secs(3600) {
+                last_prune = std::time::Instant::now();
+                let files = db::enforce_limit(&state.db.lock().unwrap());
+                if !files.is_empty() {
+                    for f in files {
+                        let _ = std::fs::remove_file(f);
+                    }
+                    let _ = app.emit("clipboard-changed", ());
+                }
+            }
             if state.paused.load(Ordering::Relaxed) {
                 continue;
             }

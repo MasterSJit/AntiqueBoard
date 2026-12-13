@@ -8,3 +8,5 @@
 - [0.4.0](0.4.0.md) — Private mode and sensitive-app exclusion
 - [0.5.0](0.5.0.md) — GitHub Actions: multi-platform build and release
 - [0.5.1](0.5.1.md) — Sign local builds with the AntiqueBoard certificate
+- [0.6.0](0.6.0.md) — History limits (max items, max age) in Settings
+- [0.7.0](0.7.0.md) — Redesigned Settings UI (shadcn/ui-style)

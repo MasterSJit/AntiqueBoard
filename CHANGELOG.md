@@ -14,6 +14,27 @@ One line: what this version is about.
 ```
 Every release also has `docs/changes/<version>.md`.
 
+## [0.7.0] - 2026-12-13
+A new look for Settings, built with shadcn/ui-style components.
+### Added
+- New flat app icon: a clipboard with a clip gripping the top edge and a paperclip clipped onto the top-right corner (half of it tucked behind the board), a copy symbol and "AC" on the board, on a transparent background (no coloured tile) (source: `assets/icon.svg`).
+- Redesigned Settings screen: card sections with icons, gradient sliders with value badges, modern switches, dropdowns, a Dark/Light/Auto selector and size presets with mini previews. Dropdowns and sliders are keyboard accessible.
+### Changed
+- The Settings panel now has a solid background; the clipboard list no longer shows through it.
+- Appearance, size, shortcut, permission, history and privacy controls use the same new components.
+### Deploy notes
+None. New UI dependencies: Radix UI (slider, switch, select, toggle group), class-variance-authority, clsx, tailwind-merge. Details: [docs/changes/0.7.0.md](docs/changes/0.7.0.md).
+
+## [0.6.0] - 2026-12-13
+History limits: choose how much clipboard history to keep.
+### Added
+- Settings → History: "Keep at most" (100 to 10,000 items) and "Delete items older than" (never, 1 day, 1 week, 30 days, 90 days, 1 year). Shows how many items are stored and pinned.
+- Old items are deleted automatically when a limit is reached, when the app starts, and once an hour. Changes apply immediately. Pinned items are never deleted.
+### Changed
+- The fixed 1,000-item limit is now the default of the "Keep at most" setting.
+### Deploy notes
+None. Existing history is kept; the age limit defaults to "Never". Details: [docs/changes/0.6.0.md](docs/changes/0.6.0.md).
+
 ## [0.5.1] - 2026-12-13
 Release signing identity updated.
 ### Changed

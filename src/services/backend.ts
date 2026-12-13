@@ -5,6 +5,7 @@ import type { ClipItem } from "../types";
 export const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 export interface AppRef { id: number | null; bundle: string; name: string }
+export interface Retention { maxItems: number; days: number; stored: number; pinned: number }
 export interface Privacy { private: boolean; excluded: AppRef[]; recent: AppRef[]; sourceDetection: boolean }
 
 interface Listing { items: ClipItem[]; activeId: string | null }
@@ -23,6 +24,8 @@ export const backend = {
   getShortcut: () => invoke<string>("get_global_shortcut"),
   accessibility: () => invoke<boolean>("accessibility_status"),
   requestAccessibility: () => invoke<boolean>("request_accessibility"),
+  getRetention: () => invoke<Retention>("get_retention"),
+  setRetention: (maxItems: number, days: number) => invoke<Retention>("set_retention", { maxItems, days }),
   getPrivacy: () => invoke<Privacy>("get_privacy"),
   setPrivate: (on: boolean) => invoke<void>("set_private", { on }),
   addExclusion: (bundle: string, name: string) => invoke<void>("add_exclusion", { bundle, name }),

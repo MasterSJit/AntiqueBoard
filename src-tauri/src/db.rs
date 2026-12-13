@@ -2,7 +2,11 @@
 use rusqlite::{params, Connection, OptionalExtension};
 use std::path::Path;
 
-pub const MAX_ENTRIES: i64 = 1000;
+pub const DEFAULT_MAX_ITEMS: i64 = 1000;
+pub const MIN_MAX_ITEMS: i64 = 20;
+pub const MAX_MAX_ITEMS: i64 = 100_000;
+pub const MAX_DAYS: i64 = 3650;
+const DAY_MS: i64 = 86_400_000;
 
 #[derive(Debug, Clone)]
 pub struct Row {
@@ -184,13 +188,52 @@ pub fn clear_unpinned(conn: &Connection) -> Vec<String> {
     files
 }
 
-/// Retention: keep at most MAX_ENTRIES unpinned items (pinned are never auto-removed).
+/// Retention limits: (max unpinned items, max age in days; 0 = keep forever).
+pub fn retention(conn: &Connection) -> (i64, i64) {
+    let num = |k: &str| get_setting(conn, k).and_then(|v| v.parse::<i64>().ok());
+    let max = num("retention_max_items").unwrap_or(DEFAULT_MAX_ITEMS).clamp(MIN_MAX_ITEMS, MAX_MAX_ITEMS);
+    let days = num("retention_days").unwrap_or(0).clamp(0, MAX_DAYS);
+    (max, days)
+}
+
+pub fn set_retention(conn: &Connection, max_items: i64, days: i64) -> Result<(), String> {
+    if !(MIN_MAX_ITEMS..=MAX_MAX_ITEMS).contains(&max_items) {
+        return Err(format!("Keep between {MIN_MAX_ITEMS} and {MAX_MAX_ITEMS} items"));
+    }
+    if !(0..=MAX_DAYS).contains(&days) {
+        return Err(format!("Days must be 0 (never) to {MAX_DAYS}"));
+    }
+    set_setting(conn, "retention_max_items", &max_items.to_string()).map_err(|e| e.to_string())?;
+    set_setting(conn, "retention_days", &days.to_string()).map_err(|e| e.to_string())
+}
+
+/// Counts of (unpinned, pinned) items.
+pub fn counts(conn: &Connection) -> (i64, i64) {
+    let n = |pinned: i64| {
+        conn.query_row("SELECT COUNT(*) FROM clipboard_items WHERE is_pinned=?1 AND is_deleted=0", [pinned], |r| r.get(0)).unwrap_or(0)
+    };
+    (n(0), n(1))
+}
+
+/// Apply the retention limits: drop unpinned items beyond the max count or older than the max age.
+/// Pinned items are never auto-removed. Returns the files to delete.
 pub fn enforce_limit(conn: &Connection) -> Vec<String> {
-    let mut files = vec![];
-    let ids: Vec<i64> = conn
-        .prepare("SELECT id FROM clipboard_items WHERE is_pinned=0 ORDER BY updated_at DESC LIMIT -1 OFFSET ?1")
-        .and_then(|mut st| st.query_map([MAX_ENTRIES], |r| r.get(0)).map(|m| m.flatten().collect()))
+    let (max, days) = retention(conn);
+    let mut ids: Vec<i64> = conn
+        .prepare("SELECT id FROM clipboard_items WHERE is_pinned=0 ORDER BY updated_at DESC, id DESC LIMIT -1 OFFSET ?1")
+        .and_then(|mut st| st.query_map([max], |r| r.get(0)).map(|m| m.flatten().collect()))
         .unwrap_or_default();
+    if days > 0 {
+        let cutoff = now_ms() - days * DAY_MS;
+        let old: Vec<i64> = conn
+            .prepare("SELECT id FROM clipboard_items WHERE is_pinned=0 AND updated_at < ?1")
+            .and_then(|mut st| st.query_map([cutoff], |r| r.get(0)).map(|m| m.flatten().collect()))
+            .unwrap_or_default();
+        ids.extend(old);
+        ids.sort_unstable();
+        ids.dedup();
+    }
+    let mut files = vec![];
     for id in ids {
         files.extend(delete(conn, id));
     }
@@ -345,5 +388,50 @@ mod tests {
         assert_eq!(l.len(), 2);
         assert_eq!(l[0].id, a);
         assert_eq!(l[0].uses, 2);
+    }
+
+    fn put(c: &Connection, n: i64, age_days: i64) -> i64 {
+        let id = insert(c, "text", Some(&format!("t{n}")), &format!("h{n}"), None, None, None, None, 1).unwrap();
+        c.execute("UPDATE clipboard_items SET updated_at=?1 WHERE id=?2", params![now_ms() - age_days * DAY_MS, id]).unwrap();
+        id
+    }
+
+    #[test]
+    fn retention_defaults_and_validation() {
+        let c = mem();
+        assert_eq!(retention(&c), (DEFAULT_MAX_ITEMS, 0));
+        assert!(set_retention(&c, 5, 0).is_err());
+        assert!(set_retention(&c, 100, -1).is_err());
+        assert!(set_retention(&c, 100, MAX_DAYS + 1).is_err());
+        set_retention(&c, 100, 30).unwrap();
+        assert_eq!(retention(&c), (100, 30));
+    }
+
+    #[test]
+    fn enforce_limit_by_count_keeps_pinned_and_newest() {
+        let c = mem();
+        set_retention(&c, MIN_MAX_ITEMS, 0).unwrap();
+        let pinned = put(&c, 0, 500);
+        toggle_pin(&c, pinned).unwrap();
+        for n in 1..=(MIN_MAX_ITEMS + 5) {
+            put(&c, n, 0);
+        }
+        enforce_limit(&c);
+        let (unpinned, pins) = counts(&c);
+        assert_eq!((unpinned, pins), (MIN_MAX_ITEMS, 1));
+    }
+
+    #[test]
+    fn enforce_limit_by_age() {
+        let c = mem();
+        set_retention(&c, 1000, 30).unwrap();
+        let old = put(&c, 1, 31);
+        let fresh = put(&c, 2, 29);
+        let pinned_old = put(&c, 3, 400);
+        toggle_pin(&c, pinned_old).unwrap();
+        enforce_limit(&c);
+        assert!(get(&c, old).is_none());
+        assert!(get(&c, fresh).is_some());
+        assert!(get(&c, pinned_old).is_some());
     }
 }

@@ -95,6 +95,9 @@ pub fn run() {
             migrate_legacy(&dir);
             std::fs::create_dir_all(dir.join("images")).map_err(|e| e.to_string())?;
             let conn = db::open(&dir.join("antiqueboard.db")).map_err(|e| e.to_string())?;
+            for f in db::enforce_limit(&conn) {
+                let _ = std::fs::remove_file(f);
+            }
             let private = db::get_setting(&conn, "private_mode").as_deref() == Some("1");
             let active = db::list(&conn, 1).ok().and_then(|r| r.first().map(|x| x.id));
             eprintln!("AntiqueBoard {} starting (data: {})", env!("CARGO_PKG_VERSION"), dir.display());
@@ -146,6 +149,8 @@ pub fn run() {
             commands::request_accessibility,
             commands::get_privacy,
             commands::set_private,
+            commands::get_retention,
+            commands::set_retention,
             commands::add_exclusion,
             commands::remove_exclusion,
         ])
